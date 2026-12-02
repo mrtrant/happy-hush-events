@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Admin;
 
 use Illuminate\Support\Facades\DB;
@@ -16,6 +18,11 @@ class QuotationManagementService
         'Rejected',
         'Expired',
     ];
+
+    public function __construct(
+        private readonly InvoiceManagementService $invoiceService
+    ) {
+    }
 
     public function statuses(): array
     {
@@ -98,6 +105,20 @@ class QuotationManagementService
         }
 
         DB::transaction(function () use ($quotationId, $data): void {
+            $lockedQuotation = DB::table('quotations')
+                ->where('id', $quotationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                !$lockedQuotation ||
+                !in_array($lockedQuotation->status, ['Draft', 'Rejected'], true)
+            ) {
+                throw ValidationException::withMessages([
+                    'quotation' => 'Only draft or rejected quotations can be edited.',
+                ]);
+            }
+
             DB::table('quotations')
                 ->where('id', $quotationId)
                 ->update([
@@ -125,6 +146,12 @@ class QuotationManagementService
 
         $this->ensureEditable($quotation);
 
+        if ($quantity < 1 || $unitPrice < 0) {
+            throw ValidationException::withMessages([
+                'item' => 'Quantity must be at least 1 and unit price cannot be negative.',
+            ]);
+        }
+
         if ($serviceId !== null) {
             $service = DB::table('services')
                 ->where('id', $serviceId)
@@ -146,6 +173,17 @@ class QuotationManagementService
             $quantity,
             $unitPrice
         ): void {
+            $lockedQuotation = DB::table('quotations')
+                ->where('id', $quotationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$lockedQuotation) {
+                abort(404);
+            }
+
+            $this->ensureEditable($lockedQuotation);
+
             DB::table('quotation_items')->insert([
                 'quotation_id' => $quotationId,
                 'service_id' => $serviceId,
@@ -170,14 +208,9 @@ class QuotationManagementService
 
         $this->ensureEditable($quotation);
 
-        $item = DB::table('quotation_items')
-            ->where('id', $itemId)
-            ->where('quotation_id', $quotationId)
-            ->first();
-
-        if (!$item) {
+        if ($quantity < 1 || $unitPrice < 0) {
             throw ValidationException::withMessages([
-                'item' => 'Quotation item could not be found.',
+                'item' => 'Quantity must be at least 1 and unit price cannot be negative.',
             ]);
         }
 
@@ -188,6 +221,28 @@ class QuotationManagementService
             $quantity,
             $unitPrice
         ): void {
+            $lockedQuotation = DB::table('quotations')
+                ->where('id', $quotationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$lockedQuotation) {
+                abort(404);
+            }
+
+            $this->ensureEditable($lockedQuotation);
+
+            $item = DB::table('quotation_items')
+                ->where('id', $itemId)
+                ->where('quotation_id', $quotationId)
+                ->first();
+
+            if (!$item) {
+                throw ValidationException::withMessages([
+                    'item' => 'Quotation item could not be found.',
+                ]);
+            }
+
             DB::table('quotation_items')
                 ->where('id', $itemId)
                 ->where('quotation_id', $quotationId)
@@ -204,11 +259,29 @@ class QuotationManagementService
 
     public function removeItem(int $quotationId, int $itemId): void
     {
-        $quotation = $this->getQuotation($quotationId);
-
-        $this->ensureEditable($quotation);
-
         DB::transaction(function () use ($quotationId, $itemId): void {
+            $quotation = DB::table('quotations')
+                ->where('id', $quotationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$quotation) {
+                abort(404);
+            }
+
+            $this->ensureEditable($quotation);
+
+            $item = DB::table('quotation_items')
+                ->where('id', $itemId)
+                ->where('quotation_id', $quotationId)
+                ->first();
+
+            if (!$item) {
+                throw ValidationException::withMessages([
+                    'item' => 'Quotation item could not be found.',
+                ]);
+            }
+
             DB::table('quotation_items')
                 ->where('id', $itemId)
                 ->where('quotation_id', $quotationId)
@@ -218,6 +291,9 @@ class QuotationManagementService
         });
     }
 
+    /**
+     * Update quotation status and generate an invoice when approved.
+     */
     public function changeStatus(int $quotationId, string $status): void
     {
         if (!in_array($status, self::STATUSES, true)) {
@@ -226,34 +302,84 @@ class QuotationManagementService
             ]);
         }
 
-        $quotation = $this->getQuotation($quotationId);
+        DB::transaction(function () use ($quotationId, $status): void {
+            $quotation = DB::table('quotations')
+                ->where('id', $quotationId)
+                ->lockForUpdate()
+                ->first();
 
-        $update = [
-            'status' => $status,
-            'updated_at' => now(),
-        ];
+            if (!$quotation) {
+                abort(404);
+            }
 
-        if ($status === 'Approved') {
-            $update['approved_by'] = auth()->id();
-            $update['approved_at'] = now();
-        }
+            $existingInvoice = DB::table('invoices')
+                ->where('quotation_id', $quotationId)
+                ->first();
 
-        DB::table('quotations')
-            ->where('id', $quotation->id)
-            ->update($update);
+            if ($existingInvoice && $status !== 'Approved') {
+                throw ValidationException::withMessages([
+                    'status' => 'This quotation already has an invoice and cannot be moved to another status.',
+                ]);
+            }
+
+            if ($quotation->status === 'Approved' && $status !== 'Approved') {
+                throw ValidationException::withMessages([
+                    'status' => 'An approved quotation cannot be moved to another status.',
+                ]);
+            }
+
+            if ($status === 'Approved') {
+                $itemCount = DB::table('quotation_items')
+                    ->where('quotation_id', $quotationId)
+                    ->count();
+
+                if ($itemCount < 1) {
+                    throw ValidationException::withMessages([
+                        'quotation' => 'A quotation must contain at least one item before approval.',
+                    ]);
+                }
+            }
+
+            $update = [
+                'status' => $status,
+                'updated_at' => now(),
+            ];
+
+            if ($status === 'Approved' && $quotation->status !== 'Approved') {
+                $update['approved_by'] = auth()->id();
+                $update['approved_at'] = now();
+            }
+
+            DB::table('quotations')
+                ->where('id', $quotationId)
+                ->update($update);
+
+            if ($status === 'Approved') {
+                $this->invoiceService->createFromApprovedQuotation(
+                    $quotationId
+                );
+            }
+        });
     }
 
     public function delete(int $quotationId): void
     {
-        $quotation = $this->getQuotation($quotationId);
-
-        if ($quotation->status !== 'Draft') {
-            throw ValidationException::withMessages([
-                'quotation' => 'Only draft quotations can be deleted.',
-            ]);
-        }
-
         DB::transaction(function () use ($quotationId): void {
+            $quotation = DB::table('quotations')
+                ->where('id', $quotationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$quotation) {
+                abort(404);
+            }
+
+            if ($quotation->status !== 'Draft') {
+                throw ValidationException::withMessages([
+                    'quotation' => 'Only draft quotations can be deleted.',
+                ]);
+            }
+
             DB::table('quotation_items')
                 ->where('quotation_id', $quotationId)
                 ->delete();

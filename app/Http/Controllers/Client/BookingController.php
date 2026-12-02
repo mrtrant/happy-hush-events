@@ -102,8 +102,6 @@ class BookingController extends Controller
             'events.venue',
             'events.package',
             'events.services.service',
-            'events.staff.staff',
-            'events.inventory.inventoryItem',
             'events.timeline',
             'quotations',
             'invoices',

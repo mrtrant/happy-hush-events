@@ -4,7 +4,7 @@
 @section('page-title', 'Clients')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6 pb-12">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -19,7 +19,7 @@
     @endif
 
     <!-- Filters Card -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
         <form method="GET" action="{{ route('admin.clients.index') }}">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                 <!-- Search -->
@@ -59,24 +59,24 @@
 
     <!-- Table Card -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+        <div class="overflow-x-auto w-full">
+            <table class="min-w-[750px] w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        <th class="px-6 py-3">Client</th>
-                        <th class="px-6 py-3">Type</th>
-                        <th class="px-6 py-3">Contact</th>
-                        <th class="px-6 py-3">Phone</th>
-                        <th class="px-6 py-3">Status</th>
-                        <th class="px-6 py-3">Registered</th>
-                        <th class="px-6 py-3 text-right">Actions</th>
+                        <th class="px-4 sm:px-6 py-3">Client</th>
+                        <th class="px-4 sm:px-6 py-3">Type</th>
+                        <th class="px-4 sm:px-6 py-3">Contact</th>
+                        <th class="px-4 sm:px-6 py-3">Phone</th>
+                        <th class="px-4 sm:px-6 py-3">Status</th>
+                        <th class="px-4 sm:px-6 py-3">Registered</th>
+                        <th class="px-4 sm:px-6 py-3 text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 text-sm text-gray-700">
                     @forelse($clients as $client)
                     <tr class="hover:bg-gray-50 transition-colors">
                         <!-- Client Name & Number -->
-                        <td class="px-6 py-4">
+                        <td class="px-4 sm:px-6 py-4 whitespace-nowrap">
                             <div class="font-medium text-gray-900">
                                 {{ trim($client->first_name . ' ' . ($client->middle_name ?? '') . ' ' . $client->last_name) }}
                             </div>
@@ -87,22 +87,22 @@
                         </td>
 
                         <!-- Type -->
-                        <td class="px-6 py-4">
+                        <td class="px-4 sm:px-6 py-4 whitespace-nowrap">
                             {{ $client->client_type }}
                         </td>
 
                         <!-- Email -->
-                        <td class="px-6 py-4">
+                        <td class="px-4 sm:px-6 py-4 whitespace-nowrap">
                             {{ $client->email }}
                         </td>
 
                         <!-- Phone -->
-                        <td class="px-6 py-4">
+                        <td class="px-4 sm:px-6 py-4 whitespace-nowrap">
                             {{ $client->phone ?: '—' }}
                         </td>
 
                         <!-- Status Badge -->
-                        <td class="px-6 py-4">
+                        <td class="px-4 sm:px-6 py-4 whitespace-nowrap">
                             @if($client->is_active)
                             <span class="inline-flex px-2.5 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
                                 Active
@@ -115,12 +115,12 @@
                         </td>
 
                         <!-- Registered Date -->
-                        <td class="px-6 py-4 text-xs text-gray-500">
+                        <td class="px-4 sm:px-6 py-4 text-xs text-gray-500 whitespace-nowrap">
                             {{ \Carbon\Carbon::parse($client->created_at)->format('d M Y') }}
                         </td>
 
                         <!-- Actions -->
-                        <td class="px-6 py-4 text-right">
+                        <td class="px-4 sm:px-6 py-4 text-right whitespace-nowrap">
                             <div class="flex items-center justify-end gap-3">
                                 <a href="{{ route('admin.clients.show', $client->id) }}" class="text-blue-600 hover:text-blue-900 font-medium text-xs">
                                     View
@@ -144,7 +144,7 @@
 
         <!-- Pagination -->
         @if($clients->hasPages())
-        <div class="px-6 py-4 border-t border-gray-200 bg-white">
+        <div class="px-4 sm:px-6 py-4 border-t border-gray-200 bg-white">
             {{ $clients->links() }}
         </div>
         @endif

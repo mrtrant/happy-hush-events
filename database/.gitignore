@@ -1,1 +1,44 @@
-*.sqlite*
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+auth.json
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# Laravel runtime files
+/storage/*.key
+/storage/app/private/
+/storage/framework/cache/
+/storage/framework/sessions/
+/storage/framework/views/
+/storage/logs/
+/bootstrap/cache/*.php
+
+# User uploads and generated files
+/public/storage
+
+# Local databases
+/database/*.sqlite
+/database/*.sqlite-*
+
+# IDE and operating system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Test and development artifacts
+.phpunit.cache/
+.phpunit.result.cache
+.phpunit-watcher.yml
+
+# Temporary files and backups
+*.log
+*.tmp
+*.bak
+*.old

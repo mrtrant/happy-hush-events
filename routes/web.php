@@ -29,6 +29,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Client\BookingController;
 use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
 use App\Http\Controllers\Client\EventController as ClientEventController;
+use App\Http\Controllers\Client\InvoiceController as ClientInvoiceController;
 use App\Http\Controllers\Client\QuotationController as ClientQuotationController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Website\AboutController;
@@ -37,6 +38,8 @@ use App\Http\Controllers\Website\GalleryController as WebsiteGalleryController;
 use App\Http\Controllers\Website\HomeController;
 use App\Http\Controllers\Website\PackagesController;
 use App\Http\Controllers\Website\ServicesController;
+use App\Http\Controllers\MpesaCallbackController;
+use App\Http\Controllers\MpesaPaymentController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -51,6 +54,13 @@ Route::get('/services', [ServicesController::class, 'index'])->name('services');
 Route::get('/packages', [PackagesController::class, 'index'])->name('packages');
 Route::get('/gallery', [WebsiteGalleryController::class, 'index'])->name('gallery');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
+
+/*
+|--------------------------------------------------------------------------
+| M-Pesa Callback Webhook (Publicly Accessible)
+|--------------------------------------------------------------------------
+*/
+Route::post('/api/mpesa/callback', [MpesaCallbackController::class, 'handleCallback'])->name('mpesa.callback');
 
 /*
 |--------------------------------------------------------------------------
@@ -315,6 +325,15 @@ Route::middleware('auth')
 
         // Client Invoices & Payments
         Route::get('/invoices', [ClientDashboardController::class, 'index'])->name('invoices.index');
+
+        Route::get('/invoices/{invoice}', [ClientInvoiceController::class, 'show'])
+            ->whereNumber('invoice')
+            ->name('invoices.show');
+
         Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
         Route::post('/invoices/{invoice}/pay', [PaymentController::class, 'store'])->name('payments.store');
+
+        // M-Pesa STK Push Payment Route
+        Route::post('/invoices/{invoice}/pay-mpesa', [MpesaPaymentController::class, 'initiateStkPush'])
+            ->name('invoices.pay.mpesa');
     });

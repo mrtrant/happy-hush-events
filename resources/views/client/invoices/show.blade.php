@@ -160,29 +160,16 @@
             @if($invoice->balance_amount > 0)
                 <div class="card border-0 shadow-sm p-4 bg-light mb-4 rounded-3 border-start border-4 border-warning">
                     <h5 class="fw-bold mb-2">Make a Payment</h5>
-                    <p class="text-muted small mb-3">Clear your balance securely using M-Pesa or Card.</p>
-                    <form action="{{ route('client.payments.store', $invoice) }}" method="POST">
+                    <p class="text-muted small mb-3">Clear your balance securely using M-Pesa.</p>
+
+                    <form action="{{ route('client.invoices.pay.mpesa', $invoice->id) }}" method="POST" class="mt-3">
                         @csrf
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Payment Method</label>
-                            <select name="payment_method" class="form-select shadow-none" required>
-                                <option value="M-Pesa">M-Pesa (STK Push)</option>
-                                <option value="Card">Credit / Debit Card</option>
-                            </select>
+                            <label for="phone" class="form-label small fw-bold">M-Pesa Phone Number</label>
+                            <input type="text" class="form-control shadow-none" id="phone" name="phone" placeholder="2547XXXXXXXX" value="{{ auth()->user()->phone ?? '' }}" required>
                         </div>
-
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold">Amount to Pay (KES)</label>
-                            <input type="number" name="amount" class="form-control shadow-none" value="{{ $invoice->balance_amount }}" max="{{ $invoice->balance_amount }}" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold">Phone Number (For M-Pesa)</label>
-                            <input type="text" name="phone_number" class="form-control shadow-none" placeholder="07XXXXXXXX" value="{{ auth()->user()->phone ?? '' }}">
-                        </div>
-
-                        <button type="submit" class="btn btn-brand text-white w-100 py-2 fw-semibold shadow-sm">
-                            Proceed to Pay KES {{ number_format($invoice->balance_amount, 2) }}
+                        <button type="submit" class="btn btn-success w-100 py-2 fw-semibold shadow-sm">
+                            <i class="fa-solid fa-mobile-screen-button me-2"></i> Pay KES {{ number_format((float) $invoice->balance_amount, 2) }} via M-Pesa
                         </button>
                     </form>
                 </div>

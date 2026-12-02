@@ -10,6 +10,7 @@ use App\Services\Admin\PaymentManagementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Auth;
 
 class PaymentController extends Controller
 {
@@ -20,6 +21,9 @@ class PaymentController extends Controller
 
     public function index(Request $request): View
     {
+        $search = $request->input('search');
+        $user = Auth::user();
+
         $query = Payment::query()
             ->with([
                 'invoice.client.user',
@@ -27,40 +31,31 @@ class PaymentController extends Controller
                 'receiver',
             ]);
 
-        if ($request->filled('search')) {
-            $search = trim($request->string('search')->toString());
-
-            $query->where(function ($q) use ($search) {
-                $q->where(
-                    'receipt_number',
-                    'like',
-                    "%{$search}%"
-                )->orWhere(
-                    'transaction_reference',
-                    'like',
-                    "%{$search}%"
-                )->orWhereHas(
-                    'invoice',
-                    function ($invoiceQuery) use ($search) {
-                        $invoiceQuery->where(
-                            'invoice_number',
-                            'like',
-                            "%{$search}%"
-                        );
-                    }
-                );
-            });
+        // If the user is viewing from the client portal, scope payments to their client profile
+        if ($request->routeIs('client.*') && $user->client) {
+            $query->where('client_id', $user->client->id);
         }
 
-        $payments = $query
+        $payments = $query->when($search, function ($q, $search) {
+                $q->where(function ($subQuery) use ($search) {
+                    $subQuery->where('transaction_reference', 'like', "%{$search}%")
+                             ->orWhere('id', 'like', "%{$search}%");
+                });
+            })
             ->latest('payment_date')
             ->latest('id')
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
-        return view('admin.payments.index', compact(
-            'payments'
-        ));
+        // Determine correct view depending on route prefix
+        $viewName = $request->routeIs('client.*') ? 'client.payments.index' : 'admin.payments.index';
+
+        // Fallback if client view doesn't exist yet, you can use the admin one safely since $search is now defined
+        if ($request->routeIs('client.*') && !view()->exists($viewName)) {
+            $viewName = 'admin.payments.index';
+        }
+
+        return view($viewName, compact('payments', 'search'));
     }
 
     public function create(): View

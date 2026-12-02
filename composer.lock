@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "53b5d56b3b7e3cbac1713e68c8850f6c",
+    "content-hash": "1845f2a9f8c2c2e09396a2fd199eaa9a",
     "packages": [
         {
             "name": "brick/math",
@@ -1057,6 +1057,77 @@
                 }
             ],
             "time": "2026-07-17T13:53:03+00:00"
+        },
+        {
+            "name": "itsmurumba/laravel-mpesa",
+            "version": "v1.0.8",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/ItsMurumba/laravel-mpesa.git",
+                "reference": "c49d06b6cf00e574e220b6c89b5a9215e4db78b3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/ItsMurumba/laravel-mpesa/zipball/c49d06b6cf00e574e220b6c89b5a9215e4db78b3",
+                "reference": "c49d06b6cf00e574e220b6c89b5a9215e4db78b3",
+                "shasum": ""
+            },
+            "require": {
+                "guzzlehttp/guzzle": "^6.0|^7.0",
+                "illuminate/support": "^5.0|^6.0|^7.0|^8.0|^9.0|^10.0|^11.0|^12.0",
+                "php": "^7.1|^8.0|^8.1|^8.2|^8.3|^8.4"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^10.0",
+                "pestphp/pest": "^3.8"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "Mpesa": "Itsmurumba\\Mpesa\\Facades\\Mpesa"
+                    },
+                    "providers": [
+                        "Itsmurumba\\Mpesa\\MpesaServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Itsmurumba\\Mpesa\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Kelvin Murumba",
+                    "email": "kevmurumba@gmail.com"
+                }
+            ],
+            "description": "Laravel Package for Mpesa Daraja API",
+            "keywords": [
+                "daraja",
+                "itsmurumba",
+                "laravel",
+                "laravel 10",
+                "laravel 11",
+                "laravel 12",
+                "laravel 5",
+                "laravel 6",
+                "laravel 7",
+                "laravel 8",
+                "laravel 9",
+                "mpesa",
+                "payments"
+            ],
+            "support": {
+                "issues": "https://github.com/ItsMurumba/laravel-mpesa/issues",
+                "source": "https://github.com/ItsMurumba/laravel-mpesa/tree/v1.0.8"
+            },
+            "time": "2026-01-28T18:31:21+00:00"
         },
         {
             "name": "laravel/framework",

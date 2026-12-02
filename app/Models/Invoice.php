@@ -47,6 +47,11 @@ class Invoice extends Model
         return $this->hasMany(InvoiceItem::class, 'invoice_id');
     }
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class, 'invoice_id');
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(ClientProfile::class, 'client_id');

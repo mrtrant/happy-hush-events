@@ -75,22 +75,6 @@ class BookingEvent extends Model
         );
     }
 
-    public function staff(): HasMany
-    {
-        return $this->hasMany(
-            BookingEventStaff::class,
-            'booking_event_id'
-        );
-    }
-
-    public function inventory(): HasMany
-    {
-        return $this->hasMany(
-            BookingEventInventory::class,
-            'booking_event_id'
-        );
-    }
-
     public function timeline(): HasMany
     {
         return $this->hasMany(
